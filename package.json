@@ -159,7 +159,13 @@
       "ws": "^7.5.13"
     },
     "workbox-build": {
-      "glob": "^13.0.7"
+      "glob": "^14.0.9"
+    },
+    "@joshwooding/vite-plugin-react-docgen-typescript": {
+      "glob": "^14.0.9"
+    },
+    "@sentry/bundler-plugins": {
+      "glob": "^14.0.9"
     }
   }
 }
