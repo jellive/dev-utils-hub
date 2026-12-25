@@ -162,6 +162,25 @@ describe('GoogleProvider — chat', () => {
   });
 });
 
+describe('GoogleProvider — default model', () => {
+  // Google shut gemini-2.0-flash down on 2026-06-01; the API answers 404.
+  it('does not default to a Gemini model that has been shut down', async () => {
+    const fetchMock = global.fetch as ReturnType<typeof vi.fn>;
+    fetchMock
+      .mockResolvedValueOnce(makeFakeResponse({ candidates: [] }))
+      .mockResolvedValueOnce(makeStreamingResponse([]));
+    const provider = new GoogleProvider('test-key');
+    await provider.chat([{ role: 'user', content: 'hi' }]);
+    for await (const _ of provider.stream([{ role: 'user', content: 'hi' }])) {
+      // drain
+    }
+
+    const urls = fetchMock.mock.calls.map(call => String(call[0]));
+    expect(urls).toHaveLength(2);
+    for (const url of urls) expect(url).not.toMatch(/models\/gemini-(1\.|2\.0)/);
+  });
+});
+
 describe('OllamaProvider — chat', () => {
   it('POSTs to local ollama with model + messages', async () => {
     (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
