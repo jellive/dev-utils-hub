@@ -1,12 +1,14 @@
 import type { AIProvider, ChatMessage, AIOptions } from './ai-provider';
 
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+
 export class GoogleProvider implements AIProvider {
   name = 'Google';
 
   constructor(private apiKey: string) {}
 
   async chat(messages: ChatMessage[], options: AIOptions = {}): Promise<string> {
-    const model = options.model ?? 'gemini-2.0-flash';
+    const model = options.model ?? DEFAULT_MODEL;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${this.apiKey}`;
 
     const contents = messages
@@ -46,7 +48,7 @@ export class GoogleProvider implements AIProvider {
   }
 
   async *stream(messages: ChatMessage[], options: AIOptions = {}): AsyncIterable<string> {
-    const model = options.model ?? 'gemini-2.0-flash';
+    const model = options.model ?? DEFAULT_MODEL;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${this.apiKey}`;
 
     const contents = messages
