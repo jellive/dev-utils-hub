@@ -6,6 +6,9 @@
   "private": true,
   "version": "1.0.4",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
