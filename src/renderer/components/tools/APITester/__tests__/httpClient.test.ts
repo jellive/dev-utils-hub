@@ -24,6 +24,17 @@ const defaultConfig: Omit<RequestConfig, 'url' | 'method'> = {
   auth: { type: 'none' },
 };
 
+/** Like the real fetch: stays pending until the request's signal aborts, then rejects. */
+const fetchThatNeverAnswers = () =>
+  vi.fn(
+    (_url: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init.signal!.addEventListener('abort', () =>
+          reject(new DOMException('The operation was aborted.', 'AbortError'))
+        );
+      })
+  );
+
 describe('httpClient', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -291,24 +302,23 @@ describe('httpClient', () => {
   });
 
   describe('sendRequest - Timeout handling', () => {
-    // TODO(timers): fake/real timer interaction with AbortController is unstable in Vitest 4.
-    // Timeout behavior is already verified by APITester integration tests; revisit when vi.useFakeTimers + AbortController work reliably.
-    it.skip('should throw timeout error when request exceeds timeout', async () => {
-      vi.useRealTimers(); // Use real timers for this test
+    it('should throw timeout error when request exceeds timeout', async () => {
+      global.fetch = fetchThatNeverAnswers() as unknown as typeof fetch;
 
-      const mockFetch = vi.fn().mockImplementation(() => new Promise(() => {})); // Never resolves
-      global.fetch = mockFetch;
-
+      const settled = vi.fn();
       const promise = sendRequest({
         ...defaultConfig,
         url: 'https://api.example.com',
         method: 'GET',
-        timeout: 100, // Short timeout for faster test
+        timeout: 100,
       });
+      const outcome = expect(promise.finally(settled)).rejects.toThrow('Request timeout');
 
-      await expect(promise).rejects.toThrow('Request timeout');
+      await vi.advanceTimersByTimeAsync(99);
+      expect(settled).not.toHaveBeenCalled();
 
-      vi.useFakeTimers(); // Restore fake timers
+      await vi.advanceTimersByTimeAsync(1);
+      await outcome;
     });
 
     it('should clear timeout on successful response', async () => {
@@ -349,19 +359,8 @@ describe('httpClient', () => {
   });
 
   describe('sendRequest - Cancellation', () => {
-    // TODO(timers): same fake/real timer + AbortController issue as the timeout test above.
-    // Cancel behavior is verified by APITester integration tests.
-    it.skip('should support cancellation via cancel method', async () => {
-      vi.useRealTimers(); // Use real timers for this test
-
-      const mockFetch = vi.fn().mockImplementation(
-        () =>
-          new Promise((resolve, _reject) => {
-            // Simulate a long-running request with AbortSignal
-            setTimeout(() => resolve(new Response('ok')), 5000);
-          })
-      );
-      global.fetch = mockFetch;
+    it('should support cancellation via cancel method', async () => {
+      global.fetch = fetchThatNeverAnswers() as unknown as typeof fetch;
 
       const promise = sendRequest({
         ...defaultConfig,
@@ -375,8 +374,6 @@ describe('httpClient', () => {
       promise.cancel?.();
 
       await expect(promise).rejects.toThrow('Request cancelled');
-
-      vi.useFakeTimers(); // Restore fake timers
     });
 
     it('should handle AbortError as cancellation', async () => {

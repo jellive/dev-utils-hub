@@ -79,36 +79,6 @@ describe('httpClient', () => {
       expect(result.status).toBe(201);
     });
 
-    it.skip('should handle timeout - needs fix', async () => {
-      // TODO(timers): vi.useFakeTimers() does not advance the AbortController signal used by httpClient,
-      // so the rejection never fires. Covered by integration tests in src/components/tools/APITester/__tests__.
-      vi.useFakeTimers();
-
-      globalThis.fetch = vi.fn().mockImplementation(
-        () =>
-          new Promise(() => {
-            // Never resolves - simulating slow request
-          })
-      );
-
-      const config: RequestConfig = {
-        method: 'GET',
-        url: 'https://api.example.com/slow',
-        headers: [],
-        queryParams: [],
-        body: '',
-        timeout: 100, // Short timeout for testing
-        auth: { type: 'none' },
-      };
-
-      const promise = sendRequest(config);
-
-      // Fast-forward past timeout
-      await vi.advanceTimersByTimeAsync(101);
-
-      await expect(promise).rejects.toThrow('Request timeout');
-    });
-
     it('should have cancel method', () => {
       globalThis.fetch = vi.fn().mockImplementation(() => new Promise(() => {}));
 
